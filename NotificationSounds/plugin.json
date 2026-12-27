@@ -2,10 +2,10 @@
   "InternalName": "NotificationSounds",
   "Name": "Notification Sounds",
   "Author": "Izik",
-  "Version": "1.2.0",
+  "Version": "1.3.0",
   "Description": "Plays one of the game's own sounds when you get a party invite, a tell or a Member Address card request, a different one for each. Only you hear it.",
   "Assembly": "NotificationSounds.dll",
   "Tags": ["sound", "chat", "party"],
   "ApiLevel": 18,
-  "Changelog": "1.2.0: first public version."
+  "Changelog": "1.3.0: options can also be changed in the game with the AddOns Menu addon.\n1.2.0: first public version."
 }

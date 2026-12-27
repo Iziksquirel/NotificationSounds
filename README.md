@@ -2,7 +2,7 @@
 
 A [ChaosGate](https://github.com/dotChaosGate/ChaosGate) plugin for .hack//Epitaph. It plays one of the game's own sounds when you get a party invite, a tell or a Member Address card request, a different one for each. Only you hear it.
 
-Each one can be turned on or off in the plugin's settings, or in the game under Social > Notifications.
+Each one can be turned on or off in the plugin's settings, or in the game under Social > Notifications. With [AddOns Menu](https://github.com/Iziksquirel/AddOnsMenu) they are also under **AddOns**.
 
 ## How it works
 

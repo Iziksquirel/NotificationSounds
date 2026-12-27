@@ -1,3 +1,4 @@
+using AddOnsMenuEntry;
 using ChaosGate;
 
 namespace NotificationSounds;
@@ -19,6 +20,7 @@ public sealed class Plugin : IChaosPlugin
     private Config _config = new();
     private Game? _game;
     private SocialMenu? _menu;
+    private AddOnsEntry? _entry;
     private double _next, _nextFind, _time;
     private int _tries, _tells;
     private bool _primed, _counting, _listed;
@@ -33,11 +35,14 @@ public sealed class Plugin : IChaosPlugin
         _ctx = context;
         _config = _ctx.LoadConfig<Config>() ?? new Config();
         Directory.CreateDirectory(_ctx.ConfigDirectory);
+        _entry = new AddOnsEntry("NotificationSounds", "Notification Sounds", () => Enumerable.Range(0, 3).Select(i => $"{Names[i]}\t{AddOnsEntry.OnOff(On((Kind)i))}").ToArray(),
+            (row, _) => { if (row is >= 0 and < 3) Set((Kind)row, !On((Kind)row)); });
         _ctx.Update += OnUpdate;
     }
 
     public void Dispose()
     {
+        _entry?.Dispose();
         _ctx.Update -= OnUpdate;
         _menu?.Dispose();
         _game?.Dispose();
