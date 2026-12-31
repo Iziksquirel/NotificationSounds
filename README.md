@@ -17,7 +17,7 @@ Instructions are replaced with `GameMemory.PatchCode` by jumps to blocks written
 - [`Game.cs`](NotificationSounds/Game.cs) has the three small blocks for sounds, requests and tells, with each instruction explained. Their places are found by signature.
 - [`social_menu.asm`](dev/social_menu.asm) is the source of the menu's machine code in `SocialMenuCode.cs`, and [`build_menu.py`](dev/build_menu.py) assembles it. [`test_menu.py`](dev/test_menu.py) runs the game's menu functions with it in an emulator.
 
-Made for client 0.1.825a. The menu entry is added only if the game code it relies on is exactly as in that version. After a game update it can be missing while the settings still work. If something else is not found, the plugin says so in its settings.
+Made for client 0.1.825a as updated on December 31, 2026. The menu entry is added only if the game code it relies on is exactly as in that version. After a game update it can be missing while the settings still work. If something else is not found, the plugin says so in its settings.
 
 ## Build
 

@@ -22,13 +22,13 @@ internal sealed unsafe class Game : IDisposable
 {
     private const string PlaySig = "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC F8 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 70 FE FF FF FF 4C 89 C7 48 89 D3 48 89 CE 48 89 4D E0 4C 8D B1 08 02 00 00";
     private const string TableSig = "48 8B 86 E8 00 00 00 48 3B 98 98 03 00 00 0F 83 ?? ?? ?? ?? 48 8B 80 90 03 00 00 48 8D 4B EF 48 83 F9 03 73 2D";
-    private const string EngineSig = "48 8B 85 68 04 00 00 83 38 FE 75 43 48 83 BD 98 01 00 00 00";
-    private const string MenuSig = "55 41 57 41 56 41 55 41 54 56 57 53 B8 E8 14 00 00 E8 ?? ?? ?? ?? 48 29 C4 48 8D AC 24 80 00 00 00 0F 29 BD 50 14 00 00 0F 29 B5 40 14 00 00 48 C7 85 38 14 00 00 FE FF FF FF 4C 89 C3 49 89 D6 48 89 CE 41 80 B8 46 09 00 00 09 4C 89 85 28 14 00 00";
+    private const string EngineSig = "48 8B 85 78 04 00 00 83 38 FE 75 39 48 83 BD 98 01 00 00 00";
+    private const string MenuSig = "55 41 57 41 56 41 55 41 54 56 57 53 B8 18 15 00 00 E8 ?? ?? ?? ?? 48 29 C4 48 8D AC 24 80 00 00 00 44 0F 29 85 80 14 00 00 66 0F 7F BD 70 14 00 00 0F 29 B5 60 14 00 00 48 C7 85 58 14 00 00 FE FF FF FF 4D 89 C6 48 89 D3 48 89 CE 41 80 B8 46 09 00 00 09 4C 89 85 48 14 00 00 48 89 95 38 14 00 00";
     private const string PartySig = "4C 8B 86 ?? ?? ?? ?? 48 8B 04 0E 48 8B 4C 0E 08 48 69 96 ?? ?? ?? ?? A8 00 00 00 48 85 D2";
     private const string CardSig = "4C 8B 86 ?? ?? ?? ?? 48 8B 04 0E 48 8B 4C 0E 08 48 69 96 ?? ?? ?? ?? A8 00 00 00 0F 1F 44 00 00";
-    private const string TellSig = "48 8B 47 18 48 33 85 D0 13 00 00 48 8B 4F 20 48 33 8D 00 14 00 00 48 09 C1 0F B6 86 ?? ?? 00 00 75 0D 84 C0";
+    private const string TellSig = "49 8B 46 18 48 33 85 F8 13 00 00 49 8B 4E 20 48 33 8D 10 14 00 00 48 09 C1 0F B6 86 ?? ?? 00 00 75 0D 84 C0";
     private const int TellPatch = 25;                 // the movzx after the comparison, 7 bytes
-    private const int MenuPatch = 0x4B;               // mov [rbp+1428h],r8, 7 bytes; rsi = menu state
+    private const int MenuPatch = 0x5B;               // mov [rbp+1438h],rdx, 7 bytes; rsi = menu state
     private const int EntrySize = 0xA8, IdOffset = 0x18;
     private const string NotesKey = "ChaosGate.NotificationSounds.Notes";
 
@@ -99,7 +99,7 @@ internal sealed unsafe class Game : IDisposable
 
     internal static byte[] EngineBlock(nint notes, byte[] old) =>
     [
-        .. old,                                      // mov rax, [rbp+468h]           the replaced instruction: rax = engine
+        .. old,                                      // mov rax, [rbp+478h]           the replaced instruction: rax = engine
         0x48, 0xA3, .. Abs(notes + EngineNote),      // mov [note], rax
     ];
 
@@ -111,14 +111,14 @@ internal sealed unsafe class Game : IDisposable
         0x48, 0xB8, .. Abs(notes + MenuCountNote),   // mov rax, count note
         0x48, 0xFF, 0x00,                            // inc qword [rax]
         0x58, 0x9D,                                  // pop rax; popfq
-        .. old,                                      // mov [rbp+1428h], r8           the replaced instruction
+        .. old,                                      // mov [rbp+1438h], rdx          the replaced instruction
     ];
 
     internal static byte[] TellBlock(nint notes, byte[] old) =>
     [
         0x9C,                                        // pushfq                        zero flag = the sender is this player
-        0x74, 0x16,                                  // je   done
-        0x80, 0xBF, 0xA0, 0, 0, 0, 3,                // cmp  byte [rdi+0A0h], 3       channel 3 = Tell
+        0x74, 0x17,                                  // je   done
+        0x41, 0x80, 0xBE, 0xA0, 0, 0, 0, 3,          // cmp  byte [r14+0A0h], 3       channel 3 = Tell
         0x75, 0x0D,                                  // jne  done
         0x48, 0xB8, .. Abs(notes + TellNote),        // mov  rax, count note          rax is set again below
         0xF0, 0xFF, 0x00,                            // lock inc dword [rax]

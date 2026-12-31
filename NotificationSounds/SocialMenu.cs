@@ -12,19 +12,19 @@ namespace NotificationSounds;
 internal sealed unsafe class SocialMenu : IDisposable
 {
     private const string ListSig = "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 88 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 00 FE FF FF FF 44 89 C3 48 89 D7 48 89 CE";
-    private const long List = 0x1406AF8F0;           // where that is in 0.1.825a; the other addresses below are too
+    private const long List = 0x1406C2EA0;           // where that is in 0.1.825a; the other addresses below are too
     private const string NotesKey = "ChaosGate.NotificationSounds.Menu";
 
     // The table at the end of the blocks: 0 = the notes, else a game address
     private static readonly long[] Table =
     [
-        0, 0x1414B4F50, 0x1406A4450, 0x140C0EBC0, 0x1406AFCAA, 0x1406B054C, 0x1406B05CD, 0x1406AFF04,
-        0x1406D2786, 0x1435739A8, 0x1406D27F4, 0x1406A469C, 0x14014AD20, 0x1406A78B4, 0x1406A7C62,
+        0, 0x1414D7B90, 0x1406B79E0, 0x140C30D30, 0x1406C325A, 0x1406C3AFC, 0x1406C3B7D, 0x1406C34B4,
+        0x1406E6CA6, 0x143955118, 0x1406E6D14, 0x1406B7C2C, 0x14014ACA0, 0x1406BAE44, 0x1406BB1F2,
     ];
 
     // Which block goes where, in the order they are put in. The list is last, so the entry shows only once all is ready.
     private static readonly (int Block, long At)[] Places =
-        [(3, 0x1406A4690), (2, 0x1406D27EB), (5, 0x1406A7C5A), (1, 0x1406AFEF9), (4, 0x1406D9217), (0, 0x1406AFCA2)];
+        [(3, 0x1406B7C20), (2, 0x1406E6D0B), (5, 0x1406BB1EA), (1, 0x1406C34A9), (4, 0x1406EE399), (0, 0x1406C3252)];
 
     private readonly List<CodePatch> _patches = new();
     private byte* _notes;

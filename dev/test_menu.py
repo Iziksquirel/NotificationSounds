@@ -15,15 +15,15 @@ for i,a in enumerate(T): struct.pack_into('<Q',blob,off[6]+8*i,a or NOTES)
 class G:
     def __init__(s,patched=True):
         u=s.u=Uc(UC_ARCH_X86,UC_MODE_64); s.heap=HEAP; s.live={}; s.sounds=[]; s.stop=set()
-        u.mem_map(0x140000000,0x4000000)
-        for v,r,n in ((0x1000,0x400,0x1520a00),(0x1522000,0x1520e00,0x2778800),(0x3c9b000,0x3c99600,0x53400)): u.mem_write(0x140000000+v,d[r:r+n])
+        u.mem_map(0x140000000,0x4200000)
+        for v,r,n in ((0x1000,0x400,0x1544000),(0x1545000,0x1544400,0x2b3ce00),(0x4082000,0x4081200,0x53400)): u.mem_write(0x140000000+v,d[r:r+n])
         for a in (NOTES,CAVE,HEAP,MENU,STK,OUT): u.mem_map(a,0x100000)
         if patched:
             u.mem_write(CAVE,bytes(blob))
             for b,a in P:
                 op=0xE8 if u.mem_read(a,1)[0]==0xE8 else 0xE9
                 u.mem_write(a,bytes([op])+struct.pack('<i',CAVE+off[b]-(a+5)))
-        u.mem_write(0x141522958,struct.pack('<QQ',0x140000100,0x140000200))      # GetProcessHeap, HeapFree
+        u.mem_write(0x141545990,struct.pack('<QQ',0x140000100,0x140000200))      # GetProcessHeap, HeapFree
         s.q(MENU+0x3408,-1); u.mem_write(MENU+0x5384,b'\xff'); s.q(MENU+0x2770,-1); s.q(MENU+0x15f0,64); s.q(MENU+0x15f8,OUT+0x8000)
         u.hook_add(UC_HOOK_CODE,s.hook)
     def q(s,a,v=None):
@@ -42,14 +42,14 @@ class G:
     def alloc(s,n): a=s.heap; s.heap+=(n+31)&~15; s.live[a]=n; s.u.mem_write(a,b'\xcc'*n); return a
     def hook(s,u,a,n,_):
         if a in s.stop: s.at=a; u.emu_stop()
-        elif a==0x140C0EBC0: assert s.reg('RDX')==0; s.ret(s.alloc(s.reg('R8')))
-        elif a==0x1414B4F50:
+        elif a==0x140C30D30: assert s.reg('RDX')==0; s.ret(s.alloc(s.reg('R8')))
+        elif a==0x1414D7B90:
             v=s.reg('RCX'); c,p=s.q(v),s.q(v+8); m=s.alloc(max(8,2*c))
             if c: u.mem_write(m,bytes(u.mem_read(p,c))); del s.live[p]
             s.q(v,max(8,2*c)); s.q(v+8,m); s.ret()
         elif a==0x140000100: s.ret(1)
         elif a==0x140000200: del s.live[s.reg('R8')]; s.ret(1)
-        elif a==0x1406A4450: s.sounds.append(s.reg('RDX')); s.ret()
+        elif a==0x1406B79E0: s.sounds.append(s.reg('RDX')); s.ret()
     def call(s,f,rcx=MENU,rdx=0,r8=0,stop=()):
         keep={r:0x1111111100+i for i,r in enumerate(('RBX','RSI','RDI','R12','R13','R14','R15','RBP'))}
         for r,v in keep.items(): s.reg(r,v)
@@ -61,7 +61,7 @@ class G:
             assert s.reg('RSP')==STK+0x80000
     def list(s,state=None):
         st=struct.unpack('<H',s.u.mem_read(MENU+0x51d6,2))[0] if state is None else state
-        s.call(0x1406AF8F0,OUT,MENU,st); c,p,n=(s.q(OUT+8*i) for i in range(3)); assert n<=c
+        s.call(0x1406C2EA0,OUT,MENU,st); c,p,n=(s.q(OUT+8*i) for i in range(3)); assert n<=c
         r=bytes(s.u.mem_read(p,n)) if n else b''
         if c: del s.live[p]
         assert not s.live,'memory left over'
@@ -75,7 +75,7 @@ def eq(a,b):
     global cases
     cases+=1; assert a==b,(a,b)
 import itertools
-LABEL,CONFIRM=0x1406A4690,0x1406AFE80
+LABEL,CONFIRM=0x1406B7C20,0x1406C3430
 # every other menu is the same with and without the blocks
 for st,party,req,busy,town in itertools.product((0,9,10,12,0x62),(0,1,2),(0,1),(0,1),(0,1)):
     r=[]
@@ -98,12 +98,12 @@ for party,req in itertools.product((0,1),(0,1)):
         g.cursor(row); g.call(CONFIRM); eq(g.cursor(),row)
     eq(names(),['Party Invites: Off','Tells: On','Card Requests: Off']); eq(bytes(g.u.mem_read(NOTES,4)),b'\1\0\1\0')
     # the title call, the help line and cancel, from the middle of their functions
-    for s,want in ((1,'Notifications'),(0,G(0).text(0x14014AD20,1))):
-        k=G(); k.u.mem_write(NOTES,bytes([s])); k.reg('RBP',STK+0x40000); k.reg('RDX',1); k.reg('RSP',STK+0x30000); k.stop={0x1406D921C}; k.u.emu_start(0x1406D9210,0,count=9999)
-        v=STK+0x40000+0x380; eq(k.reg('RIP'),0x1406D921C); eq(bytes(k.u.mem_read(k.q(v+8),k.q(v+16))).decode(),want)
-    g.reg('RDI',MENU); g.reg('R12',0x40); g.reg('RBX',MENU+0x3408); g.reg('RSP',STK+0x30000); g.stop={0x1406A78B4,0x1406A7C67}
-    g.u.emu_start(0x1406A7C50,0,count=9999); eq(g.at,0x1406A78B4); eq(g.sounds[-1],0x13); eq(g.cursor(),n); eq(g.list(),l)
-    g.reg('RDI',MENU); g.reg('R12',0x40); g.reg('RSP',STK+0x30000); g.stop={0x1406A78B4,0x1406A7C67}; g.u.emu_start(0x1406A7C50,0,count=9999); eq(g.at,0x1406A7C67)
+    for s,want in ((1,'Notifications'),(0,G(0).text(0x14014ACA0,1))):
+        k=G(); k.u.mem_write(NOTES,bytes([s])); k.reg('RBP',STK+0x40000); k.reg('RDX',1); k.reg('RSP',STK+0x30000); k.stop={0x1406EE39E}; k.u.emu_start(0x1406EE392,0,count=9999)
+        v=STK+0x40000+0x378; eq(k.reg('RIP'),0x1406EE39E); eq(bytes(k.u.mem_read(k.q(v+8),k.q(v+16))).decode(),want)
+    g.reg('RDI',MENU); g.reg('R12',0x40); g.reg('RBX',MENU+0x3408); g.reg('RSP',STK+0x30000); g.stop={0x1406BAE44,0x1406BB1F7}
+    g.u.emu_start(0x1406BB1E0,0,count=9999); eq(g.at,0x1406BAE44); eq(g.sounds[-1],0x13); eq(g.cursor(),n); eq(g.list(),l)
+    g.reg('RDI',MENU); g.reg('R12',0x40); g.reg('RSP',STK+0x30000); g.stop={0x1406BAE44,0x1406BB1F7}; g.u.emu_start(0x1406BB1E0,0,count=9999); eq(g.at,0x1406BB1F7)
     g.cursor(n); g.call(CONFIRM); g.w(MENU+0x51d6,0); g.q(MENU+0x8f8,OUT+0x100); g.list(); g.w(MENU+0x51d6,0x62); eq(g.list(),l)   # closed from outside
 for code in range(1,0x44):
     if 0x1a<code<0x40: continue
@@ -111,15 +111,15 @@ for code in range(1,0x44):
     for p in (0,1):
         k=G(p); k.reg('RBP',STK+0x40000); k.reg('RSP',STK+0x3FF80); k.reg('RDI',MENU); k.reg('RCX',OUT); k.reg('RAX',0); k.u.mem_write(OUT,bytes([code])); k.q(STK+0x40000-0x28,1)
         if code>=0x40 and not p: r.append((None,)); continue
-        k.stop={0x1406D2806,0x1406D2830}; k.u.emu_start(0x1406D2768,0,count=9999); x=k.reg('RDX')
+        k.stop={0x1406E6D26,0x1406E6D50}; k.u.emu_start(0x1406E6C88,0,count=9999); x=k.reg('RDX')
         r.append((k.at,x and bytes(k.u.mem_read(x,k.q(STK+0x40000+8)))) if x else (k.at,))
     if code<0x40: eq(r[0],r[1])
-    else: eq(r[1],(0x1406D2806,b'Choose what plays a sound.' if code==0x40 else b'Turn this sound on or off.'))
+    else: eq(r[1],(0x1406E6D26,b'Choose what plays a sound.' if code==0x40 else b'Turn this sound on or off.'))
 # confirm on the game's own entries does the same as before
 for code_row,busy in itertools.product(range(3),(0,1)):
     r=[]
     for p in (0,1):
         g=G(p); g.w(MENU+0x51d6,0x62); g.u.mem_write(MENU+0x5380,b'\1'); g.u.mem_write(MENU+0x51a4,bytes([busy])); g.cursor(code_row)
-        g.call(CONFIRM,stop=(0x1406B1CF0,)); r.append((g.at,g.sounds,bytes(g.u.mem_read(MENU,0x6000)),g.reg('RCX') if g.at!=0x140000300 else 0))
+        g.call(CONFIRM,stop=(0x1406C52A0,)); r.append((g.at,g.sounds,bytes(g.u.mem_read(MENU,0x6000)),g.reg('RCX') if g.at!=0x140000300 else 0))
     eq(r[0],r[1])
 print('checks passed:',cases)
